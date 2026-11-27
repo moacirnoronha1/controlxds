@@ -926,6 +926,7 @@ export type Database = {
           estoque_atual: number
           estoque_inicial: number
           estoque_minimo: number
+          fornecido_hrj: boolean
           id: string
           local_padrao_id: string | null
           nome: string
@@ -943,6 +944,7 @@ export type Database = {
           estoque_atual?: number
           estoque_inicial?: number
           estoque_minimo?: number
+          fornecido_hrj?: boolean
           id?: string
           local_padrao_id?: string | null
           nome: string
@@ -960,6 +962,7 @@ export type Database = {
           estoque_atual?: number
           estoque_inicial?: number
           estoque_minimo?: number
+          fornecido_hrj?: boolean
           id?: string
           local_padrao_id?: string | null
           nome?: string
@@ -1595,6 +1598,21 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      hrj_produtos: {
+        Args: never
+        Returns: {
+          atualizado_em: string
+          codigo: string
+          codigo_barras: string
+          consumo_15d: number
+          consumo_30d: number
+          consumo_7d: number
+          estoque_minimo: number
+          nome: string
+          saldo_atual: number
+          unidade_medida: string
+        }[]
       }
       is_app_user: { Args: never; Returns: boolean }
       liberar_requisicao: {
