@@ -5,7 +5,7 @@ export const JANELA_MEDIA_DIAS = 10;
 
 /** Saída gerada por requisição liberada (observação criada pela RPC liberar_requisicao). */
 export function isSaidaRequisicao(m: Movimentacao) {
-  return m.tipo === "saida" && (m.observacao ?? "").toUpperCase().includes("REQUISIÇÃO #");
+  return m.tipo === "saida" && /^REQUISIÇÃO LIBERADA #/.test((m.observacao ?? "").toUpperCase());
 }
 
 export type MinimoInfo = {

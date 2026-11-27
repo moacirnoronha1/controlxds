@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useProdutos, useMovimentacoes, useLotes } from "@/lib/estoque";
+import { consumoDiario, mediaDe, diasMesAtual } from "@/lib/consumo";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { calcularMinimos, LEAD_TIME_DIAS } from "@/lib/estoque-minimo";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,47 +20,29 @@ import { useCustosPorProduto, fmtMoeda, fmtVariacao } from "@/lib/custos";
 
 export const Route = createFileRoute("/relatorio")({
   component: RelatorioPage,
-  head: () => ({ meta: [{ title: "Relatório de Consumo" }] }),
+  head: () => ({ meta: [{ title: "Relatório de Consumo | GX Control" }, { name: "description", content: "Médias diárias de consumo por requisições liberadas." }, { property: "og:title", content: "Relatório de Consumo | GX Control" }, { property: "og:description", content: "Médias diárias de consumo por requisições liberadas." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
 });
 
 function RelatorioPage() {
   const { data: produtos = [] } = useProdutos();
-  const { data: movs = [] } = useMovimentacoes();
+  const { data: movs = [] } = useMovimentacoes(6000);
+  const [detalhe, setDetalhe] = useState<{ id: string; nome: string; un: string; dias: number } | null>(null);
   const { data: lotes = [] } = useLotes();
   const [search, setSearch] = useState("");
   const { indicadores } = useCustosPorProduto();
   const minimos = useMemo(() => calcularMinimos(produtos, movs), [produtos, movs]);
 
   const linhas = useMemo(() => {
-    const now = Date.now();
-    const DAY = 86400000;
 
-    const consumoPorProduto = new Map<string, { d: number; q: number }[]>();
-    for (const m of movs) {
-      if (m.tipo !== "saida") continue;
-      const arr = consumoPorProduto.get(m.produto_id) ?? [];
-      arr.push({
-        d: new Date(m.data_movimentacao).getTime(),
-        q: Number(m.quantidade),
-      });
-      consumoPorProduto.set(m.produto_id, arr);
-    }
-
-    const mediaPeriodo = (arr: { d: number; q: number }[], dias: number) => {
-      const cutoff = now - dias * DAY;
-      const total = arr
-        .filter((x) => x.d >= cutoff)
-        .reduce((s, x) => s + x.q, 0);
-      return total / dias;
-    };
-
+    const hoje = new Date();
+    const mediaPeriodo = (id: string, dias: number) => mediaDe(consumoDiario(movs, id, dias, hoje));
     return produtos.map((p) => {
-      const arr = consumoPorProduto.get(p.id) ?? [];
-      const m5 = mediaPeriodo(arr, 5);
-      const m10 = mediaPeriodo(arr, 10);
-      const m15 = mediaPeriodo(arr, 15);
-      const m20 = mediaPeriodo(arr, 20);
-      const m30 = mediaPeriodo(arr, 30);
+      const m5 = mediaPeriodo(p.id, 5);
+      const m10 = mediaPeriodo(p.id, 10);
+      const m15 = mediaPeriodo(p.id, 15);
+      const m20 = mediaPeriodo(p.id, 20);
+      const m30 = mediaPeriodo(p.id, 30);
+      const mMes = mediaPeriodo(p.id, diasMesAtual(hoje));
       const ref = m10 || m5 || m30;
       const previsao = ref > 0 ? p.estoque_atual / ref : Infinity;
       const cobertura = 30; // dias-alvo
@@ -69,7 +53,7 @@ function RelatorioPage() {
       const minimoAuto = info?.minimoAuto ?? 0;
       const minimoEfetivo = info?.minimoEfetivo ?? (Number(p.estoque_minimo) || 0);
       const reposicao = Math.max(0, Math.ceil(minimoEfetivo - Number(p.estoque_atual)));
-      return { p, m5, m10, m15, m20, m30, previsao, sugestao, minimoAuto, reposicao };
+      return { p, m5, m10, m15, m20, m30, mMes, previsao, sugestao, minimoAuto, reposicao };
     });
   }, [produtos, movs, minimos]);
 
@@ -166,7 +150,7 @@ function RelatorioPage() {
             Relatório de Consumo
           </h1>
           <p className="text-sm text-muted-foreground">
-            Média de saídas e previsão de duração do estoque.
+            Médias = consumo de requisições liberadas no período ÷ dias corridos (dias sem consumo contam como zero). Clique numa média para ver o consumo diário.
           </p>
         </div>
         <Input
@@ -186,7 +170,8 @@ function RelatorioPage() {
               <TableHead className="text-right">Média 10d</TableHead>
               <TableHead className="text-right">Média 15d</TableHead>
               <TableHead className="text-right">Média 20d</TableHead>
-              <TableHead className="text-right">Média mensal</TableHead>
+              <TableHead className="text-right">Média 30d</TableHead>
+              <TableHead className="text-right">Média mês atual</TableHead>
               <TableHead className="text-right">Estoque atual</TableHead>
               <TableHead className="text-right">
                 Mín. automático ({LEAD_TIME_DIAS}d)
@@ -205,12 +190,12 @@ function RelatorioPage() {
           <TableBody>
             {filtradas.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={17} className="text-center text-muted-foreground py-8">
+                <TableCell colSpan={18} className="text-center text-muted-foreground py-8">
                   Nenhum produto encontrado.
                 </TableCell>
               </TableRow>
             ) : (
-              filtradas.map(({ p, m5, m10, m15, m20, m30, previsao, sugestao, minimoAuto, reposicao }) => {
+              filtradas.map(({ p, m5, m10, m15, m20, m30, mMes, previsao, sugestao, minimoAuto, reposicao }) => {
                 const n = nivel(m30);
                 const c = indicadores.get(p.id);
                 return (
@@ -221,13 +206,13 @@ function RelatorioPage() {
                         {p.unidade_medida}
                       </span>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{fmt(m5)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{fmt(m10)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{fmt(m15)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{fmt(m20)}</TableCell>
-                    <TableCell className="text-right tabular-nums font-medium">
-                      {fmt(m30)}
-                    </TableCell>
+                    {([[m5, 5], [m10, 10], [m15, 15], [m20, 20], [m30, 30], [mMes, diasMesAtual()]] as const).map(([v, d], i) => (
+                      <TableCell key={i} className="text-right tabular-nums">
+                        <button type="button" className="underline decoration-dotted hover:text-primary" title="Ver consumo diário" onClick={() => setDetalhe({ id: p.id, nome: p.nome, un: p.unidade_medida, dias: d })}>
+                          {fmt(v)}
+                        </button>
+                      </TableCell>
+                    ))}
                     <TableCell className="text-right tabular-nums">
                       {p.estoque_atual}
                     </TableCell>
@@ -381,6 +366,35 @@ function RelatorioPage() {
           </Table>
         </div>
       </Card>
+      <Dialog open={!!detalhe} onOpenChange={(o) => !o && setDetalhe(null)}>
+        <DialogContent className="max-h-[85vh] overflow-auto">
+          {detalhe && (() => {
+            const dias = consumoDiario(movs, detalhe.id, detalhe.dias);
+            const total = dias.reduce((s, d) => s + d.quantidade, 0);
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle>{detalhe.nome} — {detalhe.dias} dias</DialogTitle>
+                </DialogHeader>
+                <p className="text-sm text-muted-foreground">
+                  Total {fmt(total) === "—" ? 0 : fmt(total)} {detalhe.un} ÷ {detalhe.dias} dias = {total ? fmt(total / detalhe.dias) : 0} {detalhe.un}/dia
+                </p>
+                <Table>
+                  <TableHeader><TableRow><TableHead>Dia</TableHead><TableHead className="text-right">Consumo</TableHead></TableRow></TableHeader>
+                  <TableBody>
+                    {dias.map((d) => (
+                      <TableRow key={d.dia}>
+                        <TableCell>{d.dia.split("-").reverse().join("/")}</TableCell>
+                        <TableCell className="text-right tabular-nums">{d.quantidade ? fmt(d.quantidade) : 0}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
