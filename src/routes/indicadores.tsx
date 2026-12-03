@@ -37,7 +37,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth, can } from "@/hooks/use-auth";
 import { useProdutos, useMovimentacoes, useLotes, useLocais, CATEGORIAS } from "@/lib/estoque";
-import { calcularMinimos } from "@/lib/estoque-minimo";
+import { useMinimos } from "@/lib/estoque-minimo";
 import { useRequisicoes, useSetores, useResponsaveis } from "@/lib/requisicoes";
 import { useEmprestimos } from "@/lib/emprestimos";
 import { useInventarios, useInventarioItens } from "@/lib/inventario";
@@ -182,7 +182,7 @@ function IndicadoresPage() {
     [movs, desde, categoria, local, responsavel, produtoById],
   );
 
-  const minimos = useMemo(() => calcularMinimos(produtos, movs), [produtos, movs]);
+  const minimos = useMinimos(produtos);
 
   const estoqueBaixo = useMemo(
     () => produtosFiltrados.filter((p) => minimos.get(p.id)?.baixo),
@@ -192,7 +192,10 @@ function IndicadoresPage() {
   const reposicaoUrgente = useMemo(
     () =>
       produtosFiltrados.filter(
-        (p) => Number(p.estoque_atual) <= (minimos.get(p.id)?.minimoEfetivo ?? 0) / 2,
+        (p) => {
+          const m = minimos.get(p.id)?.minimoEfetivo;
+          return m != null && Number(p.estoque_atual) <= m / 2;
+        },
       ),
     [produtosFiltrados, minimos],
   );

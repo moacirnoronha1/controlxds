@@ -5,8 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { useProdutos, useLotes, useMovimentacoes } from "@/lib/estoque";
-import { calcularMinimos, LEAD_TIME_DIAS } from "@/lib/estoque-minimo";
+import { useProdutos, useLotes } from "@/lib/estoque";
+import { useMinimos, LEAD_TIME_DIAS } from "@/lib/estoque-minimo";
 import { useEmprestimos } from "@/lib/emprestimos";
 import {
   AlertTriangle, PackageX, CalendarClock, CalendarX, Repeat, DollarSign, HelpCircle,
@@ -28,8 +28,7 @@ function AlertasPage() {
   const { data: produtos = [] } = useProdutos();
   const { data: lotes = [] } = useLotes();
   const { data: emprestimos = [] } = useEmprestimos();
-  const { data: movs = [] } = useMovimentacoes();
-  const minimos = useMemo(() => calcularMinimos(produtos, movs), [produtos, movs]);
+  const minimos = useMinimos(produtos);
 
   const alertas = useMemo<Alerta[]>(() => {
     const out: Alerta[] = [];
@@ -44,7 +43,7 @@ function AlertasPage() {
           tipo: "baixo",
           titulo: "Estoque baixo",
           produto: p.nome,
-          detalhe: `${p.estoque_atual} ${p.unidade_medida} (mín. manual ${p.estoque_minimo} · mín. automático ${info.minimoAuto} = média ${info.mediaDiaria.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}/dia × ${LEAD_TIME_DIAS + info.diasSeguranca} dias)`,
+          detalhe: `${p.estoque_atual} ${p.unidade_medida} · mínimo ${info.minimoEfetivo} · repor ${info.reposicao} ${p.unidade_medida} (${info.minimoAuto === null ? "média indisponível; mínimo manual" : `média ${(info.mediaDiaria ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}/dia × ${LEAD_TIME_DIAS + info.diasSeguranca} dias${info.minimoManual > info.minimoAuto ? `; mínimo manual ${info.minimoManual}` : ""}`})`,
         });
       }
     }

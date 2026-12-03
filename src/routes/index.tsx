@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useProdutos, useMovimentacoes, labelMovTipo, isAjusteInventario } from "@/lib/estoque";
-import { calcularMinimos } from "@/lib/estoque-minimo";
+import { useMinimos } from "@/lib/estoque-minimo";
 import { Package, AlertTriangle, ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -48,7 +48,7 @@ function Dashboard() {
   const { data: produtos = [] } = useProdutos();
   const { data: movs = [] } = useMovimentacoes();
 
-  const minimos = useMemo(() => calcularMinimos(produtos, movs), [produtos, movs]);
+  const minimos = useMinimos(produtos);
 
   const stats = useMemo(() => {
     const baixo = produtos.filter((p) => p.ativo && (minimos.get(p.id)?.baixo ?? false));
@@ -160,7 +160,7 @@ function Dashboard() {
                     <span className="truncate">
                       {p.nome}
                       <span className="ml-2 text-xs text-muted-foreground">
-                        mín. sugerido {minimos.get(p.id)?.minimoAuto ?? 0}
+                        mín. {minimos.get(p.id)?.minimoEfetivo ?? "—"} · repor {minimos.get(p.id)?.reposicao ?? 0}
                       </span>
                     </span>
                     <Badge variant="destructive" className="shrink-0">

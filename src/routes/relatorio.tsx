@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useProdutos, useMovimentacoes, useLotes } from "@/lib/estoque";
 import { consumoDiario, mediaDe, diasMesAtual } from "@/lib/consumo";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { calcularMinimos, LEAD_TIME_DIAS } from "@/lib/estoque-minimo";
+import { useMinimos, textoMinimoAuto, LEAD_TIME_DIAS } from "@/lib/estoque-minimo";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +30,7 @@ function RelatorioPage() {
   const { data: lotes = [] } = useLotes();
   const [search, setSearch] = useState("");
   const { indicadores } = useCustosPorProduto();
-  const minimos = useMemo(() => calcularMinimos(produtos, movs), [produtos, movs]);
+  const minimos = useMinimos(produtos);
 
   const linhas = useMemo(() => {
 
@@ -50,9 +50,8 @@ function RelatorioPage() {
       const sugestaoBruta = necessidade - p.estoque_atual;
       const sugestao = ref > 0 && sugestaoBruta > 0 ? Math.ceil(sugestaoBruta) : 0;
       const info = minimos.get(p.id);
-      const minimoAuto = info?.minimoAuto ?? 0;
-      const minimoEfetivo = info?.minimoEfetivo ?? (Number(p.estoque_minimo) || 0);
-      const reposicao = Math.max(0, Math.ceil(minimoEfetivo - Number(p.estoque_atual)));
+      const minimoAuto = textoMinimoAuto(info);
+      const reposicao = info?.reposicao ?? 0;
       return { p, m5, m10, m15, m20, m30, mMes, previsao, sugestao, minimoAuto, reposicao };
     });
   }, [produtos, movs, minimos]);
@@ -174,7 +173,7 @@ function RelatorioPage() {
               <TableHead className="text-right">Média mês atual</TableHead>
               <TableHead className="text-right">Estoque atual</TableHead>
               <TableHead className="text-right">
-                Mín. automático ({LEAD_TIME_DIAS}d)
+                Mín. automático (média 10d × {LEAD_TIME_DIAS}d)
               </TableHead>
               <TableHead className="text-right">Repor até o mínimo</TableHead>
               <TableHead className="text-right">Previsão</TableHead>

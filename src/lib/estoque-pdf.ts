@@ -6,7 +6,7 @@ import type { MinimoInfo } from "./estoque-minimo";
 export type LinhaEstoque = {
   produto: Produto;
   local: string;
-  minimo: number;
+  minimo: number | null;
   sugestao: number;
   baixo: boolean;
   observacao: string;
@@ -22,10 +22,10 @@ export function montarLinhas(
     .filter((p) => p.ativo)
     .map((p) => {
       const info = minimos.get(p.id);
-      const minimo = info?.minimoEfetivo ?? (Number(p.estoque_minimo) || 0);
+      const minimo = info?.minimoEfetivo ?? null;
       const atual = Number(p.estoque_atual) || 0;
-      const sugestao = Math.max(0, Math.ceil(minimo - atual));
-      const baixo = atual <= minimo;
+      const sugestao = info?.reposicao ?? 0;
+      const baixo = info?.baixo ?? false;
       return {
         produto: p,
         local: (p.local_padrao_id && localById.get(p.local_padrao_id)) || "—",
@@ -99,7 +99,7 @@ function construir(linhas: LinhaEstoque[], emitidoPor: string, categoria: string
         l.produto.unidade_medida,
         l.local,
         String(Number(l.produto.estoque_atual)),
-        String(l.minimo),
+        l.minimo === null ? "Média indisponível" : String(l.minimo),
         l.sugestao > 0 ? String(l.sugestao) : "—",
         l.observacao,
       ]),
