@@ -25,7 +25,7 @@ import {
   useEmprestimos, useCriarEmprestimo, useDevolverEmprestimo, useDeleteEmprestimo,
   type Emprestimo, type EmprestimoTipo, type EmprestimoStatus,
 } from "@/lib/emprestimos";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth, somenteLeitura } from "@/hooks/use-auth";
 import { toast } from "sonner";
 
 
@@ -64,7 +64,8 @@ type Filtro = "todos" | EmprestimoTipo;
 const TODOS_OS_LOTES = "todos-os-lotes";
 
 function EmprestimosPage() {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
+  const leitura = somenteLeitura(role);
   const [arquivados, setArquivados] = useState(false);
   const emp = useEmprestimos(arquivados);
 
@@ -269,9 +270,11 @@ function EmprestimosPage() {
           </p>
         </div>
         <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) reset(); }}>
-          <DialogTrigger asChild>
-            <Button><Plus className="h-4 w-4 mr-1" /> Novo empréstimo</Button>
-          </DialogTrigger>
+          {!leitura && (
+            <DialogTrigger asChild>
+              <Button><Plus className="h-4 w-4 mr-1" /> Novo empréstimo</Button>
+            </DialogTrigger>
+          )}
           <DialogContent className="max-w-2xl">
             <DialogHeader><DialogTitle>Registrar empréstimo</DialogTitle></DialogHeader>
             <div className="grid gap-4">
@@ -545,7 +548,7 @@ function EmprestimosPage() {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
-                    {e.status !== "devolvido" && (
+                    {!leitura && e.status !== "devolvido" && (
                       <Button
                         size="sm"
                         variant="ghost"
@@ -555,7 +558,7 @@ function EmprestimosPage() {
                         <CheckCircle2 className="h-4 w-4 text-success" />
                       </Button>
                     )}
-                    {e.status === "devolvido" && (
+                    {!leitura && e.status === "devolvido" && (
                     <Button
                       size="sm"
                       variant="ghost"

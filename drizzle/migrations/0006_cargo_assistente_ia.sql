@@ -1,0 +1,1 @@
+ALTER TYPE public.user_cargo ADD VALUE IF NOT EXISTS 'assistente_ia';

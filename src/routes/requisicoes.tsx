@@ -22,7 +22,7 @@ import {
   useCriarRequisicao, useRequisicoes, useSetores,
 } from "@/lib/requisicoes";
 import { toast } from "sonner";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth, somenteLeitura } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/requisicoes")({
   component: RequisicoesPage,
@@ -286,9 +286,11 @@ function RequisicoesPage() {
         <Dialog open={open} onOpenChange={(nextOpen) => {
           if (!criar.isPending) setOpen(nextOpen);
         }}>
-          <DialogTrigger asChild>
-            <Button><Plus className="h-4 w-4 mr-1" /> Nova requisição</Button>
-          </DialogTrigger>
+          {!somenteLeitura(role) && (
+            <DialogTrigger asChild>
+              <Button><Plus className="h-4 w-4 mr-1" /> Nova requisição</Button>
+            </DialogTrigger>
+          )}
           <DialogContent
             className="max-w-2xl flex flex-col max-h-[90dvh] p-0"
             onInteractOutside={(e) => e.preventDefault()}

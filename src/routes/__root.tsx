@@ -4,11 +4,12 @@ import {
   createRootRouteWithContext,
   HeadContent,
   Scripts,
+  useRouterState,
 } from "@tanstack/react-router";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Toaster } from "@/components/ui/sonner";
-import { AuthProvider, useAuth, ROLE_LABEL } from "@/hooks/use-auth";
+import { AuthProvider, useAuth, ROLE_LABEL, rotaPermitida, somenteLeitura } from "@/hooks/use-auth";
 import { AuthGate } from "@/components/auth-gate";
 import { Button } from "@/components/ui/button";
 import { LogOut } from "lucide-react";
@@ -67,6 +68,9 @@ function RootComponent() {
 }
 
 function AppShell() {
+  const { role } = useAuth();
+  const path = useRouterState({ select: (r) => r.location.pathname });
+  const liberada = rotaPermitida(role, path);
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-background">
@@ -75,12 +79,23 @@ function AppShell() {
           <header className="h-14 flex items-center gap-3 border-b border-border px-4 sticky top-0 z-10 bg-background/80 backdrop-blur">
             <SidebarTrigger />
             <div className="text-sm text-muted-foreground hidden sm:block">GX Control</div>
+            {somenteLeitura(role) && (
+              <span className="rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground">
+                Somente leitura
+              </span>
+            )}
             <div className="ml-auto">
               <UserMenu />
             </div>
           </header>
           <main className="flex-1 p-6 max-w-[1400px] w-full mx-auto">
-            <Outlet />
+            {liberada ? (
+              <Outlet />
+            ) : (
+              <div className="rounded-md border border-border p-6 text-sm text-muted-foreground">
+                Esta tela não está disponível para o perfil Assistente IA, que tem acesso somente de leitura.
+              </div>
+            )}
           </main>
         </div>
       </div>

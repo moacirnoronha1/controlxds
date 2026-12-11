@@ -39,7 +39,7 @@ type UsuarioRow = {
   ativo: boolean;
 };
 
-const ROLE_OPTIONS: AppRole[] = ["mestre", "estoquista", "lider", "requisitante"];
+const ROLE_OPTIONS: AppRole[] = ["mestre", "estoquista", "lider", "requisitante", "assistente_ia"];
 
 function UsuariosPage() {
   const { role, user } = useAuth();
@@ -305,6 +305,12 @@ function UserDialog({
               <Input value={setor} onChange={(e) => setSetor(e.target.value)} placeholder="Ex: Cozinha" />
             </div>
           </div>
+          {cargo === "assistente_ia" && (
+            <p className="text-xs text-muted-foreground">
+              Somente consulta: vê estoque, movimentações, requisições, inventários, custos e relatórios, sem poder
+              cadastrar, alterar, aprovar ou movimentar nada.
+            </p>
+          )}
           <div className="flex items-center gap-2 pt-1">
             <Switch checked={ativo} onCheckedChange={setAtivo} id="ativo" />
             <Label htmlFor="ativo" className="cursor-pointer">Ativo</Label>

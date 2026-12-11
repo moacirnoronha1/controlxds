@@ -10,13 +10,14 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { loginComSessao } from "@/lib/app-login.functions";
 
-export type AppRole = "mestre" | "estoquista" | "lider" | "requisitante";
+export type AppRole = "mestre" | "estoquista" | "lider" | "requisitante" | "assistente_ia";
 
 export const ROLE_LABEL: Record<AppRole, string> = {
   mestre: "Mestre",
   estoquista: "Estoquista",
   lider: "Líder",
   requisitante: "Responsável pela Requisição",
+  assistente_ia: "Assistente IA",
 };
 
 export type SessionUser = {
@@ -73,7 +74,27 @@ const MATRIX: Record<AppRole, Action[]> = {
     "viewIndicadores",
   ],
   requisitante: ["createRequisicao"],
+  // Somente consulta: nenhuma ação de cadastro, edição, aprovação ou movimentação.
+  assistente_ia: ["viewRelatorios", "viewAvarias", "viewIndicadores", "viewIndicadoresFinanceiros"],
 };
+
+/** Perfil que só consulta. O banco recusa qualquer gravação desse cargo. */
+export function somenteLeitura(role: AppRole | null | undefined): boolean {
+  return role === "assistente_ia";
+}
+
+/** Telas que o perfil somente leitura pode abrir. */
+export const ROTAS_SOMENTE_LEITURA = [
+  "/", "/produtos", "/requisicoes", "/emprestimos", "/movimentacoes", "/mapa",
+  "/validade-custo", "/precos", "/auditoria-estoque", "/relatorio", "/indicadores",
+  "/inventario", "/ajustes", "/alertas", "/avarias",
+];
+
+export function rotaPermitida(role: AppRole | null | undefined, path: string): boolean {
+  if (!somenteLeitura(role)) return true;
+  return ROTAS_SOMENTE_LEITURA.some((r) => (r === "/" ? path === "/" : path === r || path.startsWith(r + "/")));
+}
+
 
 
 

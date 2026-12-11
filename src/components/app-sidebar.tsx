@@ -34,7 +34,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { useAuth, ROLE_LABEL, type AppRole } from "@/hooks/use-auth";
+import { useAuth, ROLE_LABEL, ROTAS_SOMENTE_LEITURA, type AppRole } from "@/hooks/use-auth";
 
 
 type Item = {
@@ -77,7 +77,9 @@ const items: Item[] = [
 export function AppSidebar() {
   const path = useRouterState({ select: (r) => r.location.pathname });
   const { role, user } = useAuth();
-  const visible = items.filter((i) => (role ? i.roles.includes(role) : false));
+  const visible = items.filter((i) =>
+    role === "assistente_ia" ? ROTAS_SOMENTE_LEITURA.includes(i.url) : role ? i.roles.includes(role) : false,
+  );
 
   return (
     <Sidebar collapsible="icon">

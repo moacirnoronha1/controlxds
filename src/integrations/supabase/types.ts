@@ -1881,6 +1881,10 @@ export type Database = {
         Args: { _lote_id: string; _motivo: string; _validade_nova: string }
         Returns: string
       }
+      usuario_somente_leitura: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
     }
     Enums: {
       ajuste_status: "pendente" | "aprovado" | "recusado"
@@ -1910,7 +1914,12 @@ export type Database = {
       produto_solicitacao_status: "pendente" | "aprovado" | "recusado"
       produto_solicitacao_tipo: "inclusao" | "edicao" | "exclusao"
       requisicao_status: "pendente" | "liberada" | "cancelada"
-      user_cargo: "mestre" | "estoquista" | "lider" | "requisitante"
+      user_cargo:
+        | "mestre"
+        | "estoquista"
+        | "lider"
+        | "requisitante"
+        | "assistente_ia"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2067,7 +2076,13 @@ export const Constants = {
       produto_solicitacao_status: ["pendente", "aprovado", "recusado"],
       produto_solicitacao_tipo: ["inclusao", "edicao", "exclusao"],
       requisicao_status: ["pendente", "liberada", "cancelada"],
-      user_cargo: ["mestre", "estoquista", "lider", "requisitante"],
+      user_cargo: [
+        "mestre",
+        "estoquista",
+        "lider",
+        "requisitante",
+        "assistente_ia",
+      ],
     },
   },
 } as const
