@@ -28,6 +28,8 @@ import {
   useResponsaveis, useSaveResponsavel, useDeleteResponsavel,
 } from "@/lib/requisicoes";
 import { useLocais, useSaveLocal, useDeleteLocal } from "@/lib/estoque";
+import { AssistenteApiCard } from "@/components/assistente-api-card";
+import { useAuth } from "@/hooks/use-auth";
 import { useArchiveOldData, useCleanTestData, useDatabaseUsage } from "@/lib/database-usage";
 
 export const Route = createFileRoute("/configuracoes")({
@@ -48,6 +50,7 @@ const PASS_KEY = "xica:reset_password";
 
 function ConfigPage() {
   const qc = useQueryClient();
+  const { role } = useAuth();
   const [novaSenha, setNovaSenha] = useState("");
   const [confirmaSenha, setConfirmaSenha] = useState("");
   const [senhaReset, setSenhaReset] = useState("");
@@ -148,6 +151,8 @@ function ConfigPage() {
       <ResponsaveisCard />
 
       <DatabaseUsageCard />
+
+      {role === "mestre" && <AssistenteApiCard />}
 
       <Card className="p-5 space-y-4">
         <div className="flex items-center gap-2">

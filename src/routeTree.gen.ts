@@ -33,6 +33,8 @@ import { Route as UsuariosRouteImport } from './routes/usuarios'
 import { Route as ValidadeCustoRouteImport } from './routes/validade-custo'
 import { Route as InventarioIdRouteImport } from './routes/inventario_.$id'
 import { Route as RequisicoesIdRouteImport } from './routes/requisicoes_.$id'
+import { Route as ApiPublicAssistenteIndexRouteImport } from './routes/api/public/assistente/index'
+import { Route as ApiPublicAssistenteRecursoRouteImport } from './routes/api/public/assistente/$recurso'
 import { Route as ApiPublicHrjProdutosRouteImport } from './routes/api/public/hrj/produtos'
 
 const IndexRoute = IndexRouteImport.update({
@@ -155,6 +157,18 @@ const RequisicoesIdRoute = RequisicoesIdRouteImport.update({
   path: '/requisicoes/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAssistenteIndexRoute =
+  ApiPublicAssistenteIndexRouteImport.update({
+    id: '/api/public/assistente/',
+    path: '/api/public/assistente/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAssistenteRecursoRoute =
+  ApiPublicAssistenteRecursoRouteImport.update({
+    id: '/api/public/assistente/$recurso',
+    path: '/api/public/assistente/$recurso',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHrjProdutosRoute = ApiPublicHrjProdutosRouteImport.update({
   id: '/api/public/hrj/produtos',
   path: '/api/public/hrj/produtos',
@@ -186,7 +200,9 @@ export interface FileRoutesByFullPath {
   '/validade-custo': typeof ValidadeCustoRoute
   '/inventario/$id': typeof InventarioIdRoute
   '/requisicoes/$id': typeof RequisicoesIdRoute
+  '/api/public/assistente/$recurso': typeof ApiPublicAssistenteRecursoRoute
   '/api/public/hrj/produtos': typeof ApiPublicHrjProdutosRoute
+  '/api/public/assistente/': typeof ApiPublicAssistenteIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -213,7 +229,9 @@ export interface FileRoutesByTo {
   '/validade-custo': typeof ValidadeCustoRoute
   '/inventario/$id': typeof InventarioIdRoute
   '/requisicoes/$id': typeof RequisicoesIdRoute
+  '/api/public/assistente/$recurso': typeof ApiPublicAssistenteRecursoRoute
   '/api/public/hrj/produtos': typeof ApiPublicHrjProdutosRoute
+  '/api/public/assistente': typeof ApiPublicAssistenteIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -241,7 +259,9 @@ export interface FileRoutesById {
   '/validade-custo': typeof ValidadeCustoRoute
   '/inventario_/$id': typeof InventarioIdRoute
   '/requisicoes_/$id': typeof RequisicoesIdRoute
+  '/api/public/assistente/$recurso': typeof ApiPublicAssistenteRecursoRoute
   '/api/public/hrj/produtos': typeof ApiPublicHrjProdutosRoute
+  '/api/public/assistente/': typeof ApiPublicAssistenteIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -270,7 +290,9 @@ export interface FileRouteTypes {
     | '/validade-custo'
     | '/inventario/$id'
     | '/requisicoes/$id'
+    | '/api/public/assistente/$recurso'
     | '/api/public/hrj/produtos'
+    | '/api/public/assistente/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -297,7 +319,9 @@ export interface FileRouteTypes {
     | '/validade-custo'
     | '/inventario/$id'
     | '/requisicoes/$id'
+    | '/api/public/assistente/$recurso'
     | '/api/public/hrj/produtos'
+    | '/api/public/assistente'
   id:
     | '__root__'
     | '/'
@@ -324,7 +348,9 @@ export interface FileRouteTypes {
     | '/validade-custo'
     | '/inventario_/$id'
     | '/requisicoes_/$id'
+    | '/api/public/assistente/$recurso'
     | '/api/public/hrj/produtos'
+    | '/api/public/assistente/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -352,7 +378,9 @@ export interface RootRouteChildren {
   ValidadeCustoRoute: typeof ValidadeCustoRoute
   InventarioIdRoute: typeof InventarioIdRoute
   RequisicoesIdRoute: typeof RequisicoesIdRoute
+  ApiPublicAssistenteRecursoRoute: typeof ApiPublicAssistenteRecursoRoute
   ApiPublicHrjProdutosRoute: typeof ApiPublicHrjProdutosRoute
+  ApiPublicAssistenteIndexRoute: typeof ApiPublicAssistenteIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -525,6 +553,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RequisicoesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/assistente/': {
+      id: '/api/public/assistente/'
+      path: '/api/public/assistente'
+      fullPath: '/api/public/assistente/'
+      preLoaderRoute: typeof ApiPublicAssistenteIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/assistente/$recurso': {
+      id: '/api/public/assistente/$recurso'
+      path: '/api/public/assistente/$recurso'
+      fullPath: '/api/public/assistente/$recurso'
+      preLoaderRoute: typeof ApiPublicAssistenteRecursoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hrj/produtos': {
       id: '/api/public/hrj/produtos'
       path: '/api/public/hrj/produtos'
@@ -560,7 +602,9 @@ const rootRouteChildren: RootRouteChildren = {
   ValidadeCustoRoute: ValidadeCustoRoute,
   InventarioIdRoute: InventarioIdRoute,
   RequisicoesIdRoute: RequisicoesIdRoute,
+  ApiPublicAssistenteRecursoRoute: ApiPublicAssistenteRecursoRoute,
   ApiPublicHrjProdutosRoute: ApiPublicHrjProdutosRoute,
+  ApiPublicAssistenteIndexRoute: ApiPublicAssistenteIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

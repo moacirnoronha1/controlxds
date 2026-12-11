@@ -7,3 +7,4 @@
 - Wrap entry/product-save database calls in the shared timeout helper and send a retry-stable idempotency key, so a hung request never locks the form and a retry never duplicates stock.
 - Keep the HRJ integration a read-only bearer-key server route backed by a service-role-only SQL function over products flagged fornecido_hrj, so the partner never sees costs or other products.
 - Derive the automatic minimum stock at read time from released-requisition consumption through the shared minimum-stock module with its own windowed query, so every screen agrees and no stored value goes stale or depends on history page limits.
+- Keep the assistant integration a GET-only server route whose data comes from a STABLE SQL function, behind a hashed, Mestre-managed revocable key with every call logged, so the bot can never write and access is auditable.
