@@ -1714,6 +1714,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      editar_fornecedor_lote: {
+        Args: { _fornecedor: string; _lote_id: string }
+        Returns: undefined
+      }
       editar_itens_requisicao: {
         Args: { _itens: Json; _observacao: string; _requisicao_id: string }
         Returns: undefined

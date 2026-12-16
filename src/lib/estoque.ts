@@ -393,6 +393,27 @@ export function useEditarEntradaLote() {
   });
 }
 
+export function useEditarFornecedorLote() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (e: { lote_id: string; fornecedor: string }) => {
+      const { error } = await comTempoLimite((signal) =>
+        supabase.rpc("editar_fornecedor_lote", {
+          _lote_id: e.lote_id,
+          _fornecedor: e.fornecedor,
+        }).abortSignal(signal),
+      );
+      if (error) throw new Error(mensagemErro(error));
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["lotes"] });
+      qc.invalidateQueries({ queryKey: ["entrada-alteracoes"] });
+      toast.success("Fornecedor da entrada atualizado");
+    },
+    onError: (e: Error) => toast.error(mensagemErro(e)),
+  });
+}
+
 export function useEntradaAlteracoes(loteId?: string) {
   return useQuery({
     queryKey: ["entrada-alteracoes", loteId],

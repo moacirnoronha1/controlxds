@@ -9,7 +9,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, History, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,11 +17,28 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { useSolicitarValidade, useValidadeSolicitacoes } from "@/lib/validade-solicitacoes";
-import { useLotes, useProdutos, useLocais, CATEGORIAS } from "@/lib/estoque";
+import {
+  useLotes,
+  useProdutos,
+  useLocais,
+  useEditarFornecedorLote,
+  useEntradaAlteracoes,
+  CATEGORIAS,
+} from "@/lib/estoque";
+import { fornecedoresCadastrados, podeCorrigirFornecedor } from "@/lib/fornecedores";
 
 export const Route = createFileRoute("/validade-custo")({
   component: ValidadeCustoPage,
-  head: () => ({ meta: [{ title: "Validade e Custo" }] }),
+  head: () => ({
+    meta: [
+      { title: "Validade e Custo | GX Control" },
+      { name: "description", content: "Consulte validades, custos e fornecedores dos lotes e corrija o fornecedor de uma entrada no GX Control." },
+      { property: "og:title", content: "Validade e Custo | GX Control" },
+      { property: "og:description", content: "Validades, custos e correção de fornecedor por entrada." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
 });
 
 type StatusValidade = "vencido" | "proximo" | "ok" | "sem_validade";
@@ -70,6 +87,18 @@ function ValidadeCustoPage() {
   const [editando, setEditando] = useState<Row | null>(null);
   const [novaValidade, setNovaValidade] = useState("");
   const [motivo, setMotivo] = useState("");
+  const editarFornecedor = useEditarFornecedorLote();
+  const [editandoFornecedor, setEditandoFornecedor] = useState<Row | null>(null);
+  const [novoFornecedor, setNovoFornecedor] = useState("");
+  const alteracoesEntrada = useEntradaAlteracoes(editandoFornecedor?.lote.id);
+
+  const fornecedores = useMemo(() => fornecedoresCadastrados(lotes), [lotes]);
+  const historicoFornecedor = useMemo(
+    () => (alteracoesEntrada.data ?? []).filter(
+      (alteracao) => (alteracao.dados_antes.fornecedor ?? null) !== (alteracao.dados_depois.fornecedor ?? null),
+    ),
+    [alteracoesEntrada.data],
+  );
 
   const produtoById = useMemo(
     () => new Map(produtos.map((p) => [p.id, p])),
@@ -223,11 +252,21 @@ function ValidadeCustoPage() {
                     )}
                   </TableCell>
                   <TableCell>
-                    {podeSolicitar && !pendentes.has(r.lote.id) && (
-                      <Button size="sm" variant="outline" onClick={() => { setEditando(r); setNovaValidade(r.lote.validade ?? ""); setMotivo(""); }}>
-                        <CalendarClock className="h-4 w-4 mr-1" /> Alterar validade
-                      </Button>
-                    )}
+                    <div className="flex flex-col items-start gap-2">
+                      {podeSolicitar && !pendentes.has(r.lote.id) && (
+                        <Button size="sm" variant="outline" onClick={() => { setEditando(r); setNovaValidade(r.lote.validade ?? ""); setMotivo(""); }}>
+                          <CalendarClock className="h-4 w-4 mr-1" /> Alterar validade
+                        </Button>
+                      )}
+                      {podeSolicitar && (
+                        <Button size="sm" variant="outline" onClick={() => {
+                          setEditandoFornecedor(r);
+                          setNovoFornecedor("");
+                        }}>
+                          <Pencil className="h-4 w-4 mr-1" /> Alterar fornecedor
+                        </Button>
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               );
@@ -268,6 +307,76 @@ function ValidadeCustoPage() {
               await solicitar.mutateAsync({ lote_id: editando.lote.id, validade_nova: novaValidade, motivo: motivo.trim() });
               setEditando(null);
             }}>Enviar para aprovação</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!editandoFornecedor} onOpenChange={(open) => {
+        if (!open && !editarFornecedor.isPending) setEditandoFornecedor(null);
+      }}>
+        <DialogContent className="max-w-xl max-h-[90dvh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Alterar fornecedor da entrada</DialogTitle></DialogHeader>
+          {editandoFornecedor && (
+            <div className="grid gap-4">
+              <div className="rounded-md border p-3 text-sm">
+                <p className="font-medium">{editandoFornecedor.produto?.nome}</p>
+                <p className="text-muted-foreground">
+                  {editandoFornecedor.local} · fornecedor atual: {editandoFornecedor.lote.fornecedor ?? "não informado"}
+                </p>
+              </div>
+              <div className="grid gap-2">
+                <Label>Novo fornecedor</Label>
+                <Select value={novoFornecedor} onValueChange={setNovoFornecedor}>
+                  <SelectTrigger><SelectValue placeholder="Selecione um fornecedor cadastrado" /></SelectTrigger>
+                  <SelectContent>
+                    {fornecedores
+                      .filter((fornecedor) => fornecedor.trim().toLocaleUpperCase("pt-BR") !== (editandoFornecedor.lote.fornecedor ?? "").trim().toLocaleUpperCase("pt-BR"))
+                      .map((fornecedor) => (
+                        <SelectItem key={fornecedor} value={fornecedor}>{fornecedor}</SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Somente o fornecedor desta entrada será alterado. Quantidade, custo, saldo e movimentações não serão modificados.
+                </p>
+              </div>
+              <div className="rounded-md border">
+                <div className="px-3 py-2 border-b text-sm font-medium flex items-center gap-2">
+                  <History className="h-4 w-4" /> Histórico do fornecedor
+                </div>
+                {historicoFornecedor.map((alteracao) => (
+                  <div key={alteracao.id} className="p-3 border-b last:border-b-0 text-xs space-y-1">
+                    <p>{alteracao.alterado_por} · {new Date(alteracao.created_at).toLocaleString("pt-BR")}</p>
+                    <p className="text-muted-foreground">
+                      {String(alteracao.dados_antes.fornecedor ?? "Não informado")} → {String(alteracao.dados_depois.fornecedor ?? "Não informado")}
+                    </p>
+                  </div>
+                ))}
+                {historicoFornecedor.length === 0 && (
+                  <p className="p-3 text-xs text-muted-foreground">Nenhuma alteração de fornecedor registrada.</p>
+                )}
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="ghost" disabled={editarFornecedor.isPending} onClick={() => setEditandoFornecedor(null)}>Cancelar</Button>
+            <Button
+              disabled={editarFornecedor.isPending || !editandoFornecedor || !podeCorrigirFornecedor(editandoFornecedor.lote.fornecedor, novoFornecedor, fornecedores)}
+              onClick={async () => {
+                if (!editandoFornecedor || !podeCorrigirFornecedor(editandoFornecedor.lote.fornecedor, novoFornecedor, fornecedores)) {
+                  toast.error("Selecione outro fornecedor cadastrado");
+                  return;
+                }
+                try {
+                  await editarFornecedor.mutateAsync({ lote_id: editandoFornecedor.lote.id, fornecedor: novoFornecedor });
+                  setEditandoFornecedor(null);
+                } catch {
+                  // A mensagem já foi exibida; a seleção permanece para nova tentativa.
+                }
+              }}
+            >
+              {editarFornecedor.isPending ? "Salvando..." : "Salvar fornecedor"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
